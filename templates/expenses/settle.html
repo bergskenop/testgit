@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Settle Up - Splitwise Clone{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Settle Up in {{ group.name }}</h3>
+            </div>
+            <div class="card-body">
+                {% if people_owed %}
+                    <div class="alert alert-info mb-4">
+                        <h5>You owe money to:</h5>
+                        <ul>
+                            {% for user_id, amount in people_owed.items() %}
+                                <li>User #{{ user_id }}: ${{ "%.2f"|format(-amount) }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('expenses.settle_up', group_id=group.id) }}">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            <label class="form-label">Pay to</label>
+                            <select name="to_user_id" class="form-select" required>
+                                <option value="">Select user...</option>
+                                {% for user_id in people_owed.keys() %}
+                                    <option value="{{ user_id }}">User #{{ user_id }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.amount.label(class="form-label") }}
+                            {{ form.amount(class="form-control" + (" is-invalid" if form.amount.errors else "")) }}
+                            {% if form.amount.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.amount.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.note.label(class="form-label") }}
+                            {{ form.note(class="form-control") }}
+                        </div>
+
+                        <button type="submit" class="btn btn-success">Record Payment</button>
+                        <a href="{{ url_for('groups.view_group', group_id=group.id) }}" class="btn btn-secondary">Cancel</a>
+                    </form>
+                {% else %}
+                    <div class="alert alert-success">
+                        <p>You don't owe anyone in this group!</p>
+                    </div>
+                    <a href="{{ url_for('groups.view_group', group_id=group.id) }}" class="btn btn-secondary">Back to Group</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

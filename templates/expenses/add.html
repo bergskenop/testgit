@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense - Splitwise Clone{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>Add Expense to {{ group.name }}</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('expenses.add_expense', group_id=group.id) }}">
+                    {{ form.hidden_tag() }}
+
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else "")) }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.description.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.amount.label(class="form-label") }}
+                        {{ form.amount(class="form-control" + (" is-invalid" if form.amount.errors else "")) }}
+                        {% if form.amount.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.amount.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                        <small class="text-muted">Paid by you ({{ current_user.username }})</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Split Type</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="split_type" id="split_equal" value="equal" checked>
+                            <label class="form-check-label" for="split_equal">
+                                Split equally
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="split_type" id="split_custom" value="custom">
+                            <label class="form-check-label" for="split_custom">
+                                Custom split (not implemented in this simple version)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Split with</label>
+                        {% for member in members %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="split_members" value="{{ member.user_id }}" id="member_{{ member.user_id }}" checked>
+                                <label class="form-check-label" for="member_{{ member.user_id }}">
+                                    {{ member.user.username }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Add Expense</button>
+                    <a href="{{ url_for('groups.view_group', group_id=group.id) }}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

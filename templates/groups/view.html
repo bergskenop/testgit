@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }} - Splitwise Clone{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>{{ group.name }}</h2>
+    <div>
+        <a href="{{ url_for('expenses.add_expense', group_id=group.id) }}" class="btn btn-primary">Add Expense</a>
+        <a href="{{ url_for('expenses.settle_up', group_id=group.id) }}" class="btn btn-success">Settle Up</a>
+    </div>
+</div>
+
+{% if group.description %}
+    <p class="text-muted">{{ group.description }}</p>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h4>Expenses</h4>
+            </div>
+            <div class="card-body">
+                {% if expenses %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Paid By</th>
+                                    <th>Amount</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for expense in expenses %}
+                                    <tr>
+                                        <td>{{ expense.created_at.strftime('%Y-%m-%d') }}</td>
+                                        <td>
+                                            <a href="{{ url_for('expenses.view_expense', expense_id=expense.id) }}">
+                                                {{ expense.description }}
+                                            </a>
+                                        </td>
+                                        <td>{{ expense.paid_by_user.username }}</td>
+                                        <td>${{ "%.2f"|format(expense.amount) }}</td>
+                                        <td>
+                                            {% if expense.paid_by == current_user.id %}
+                                                <form method="POST" action="{{ url_for('expenses.delete_expense', expense_id=expense.id) }}" style="display:inline;">
+                                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">Delete</button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No expenses yet. <a href="{{ url_for('expenses.add_expense', group_id=group.id) }}">Add the first one!</a></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h4>Balances</h4>
+            </div>
+            <div class="card-body">
+                {% if balances %}
+                    {% for user_id, debts in balances.items() %}
+                        {% for other_user_id, amount in debts.items() %}
+                            <div class="alert alert-{{ 'success' if user_id == current_user.id else 'warning' }}">
+                                {% if user_id == current_user.id %}
+                                    User #{{ other_user_id }} owes you ${{ "%.2f"|format(amount) }}
+                                {% elif other_user_id == current_user.id %}
+                                    You owe User #{{ user_id }} ${{ "%.2f"|format(amount) }}
+                                {% else %}
+                                    User #{{ other_user_id }} owes User #{{ user_id }} ${{ "%.2f"|format(amount) }}
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">Everyone is settled up!</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h4>Members</h4>
+            </div>
+            <div class="card-body">
+                <ul class="list-group mb-3">
+                    {% for member in group.members %}
+                        <li class="list-group-item">
+                            {{ member.user.username }}
+                            {% if member.user.id == current_user.id %}
+                                <span class="badge bg-primary">You</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <form method="POST" action="{{ url_for('groups.add_member', group_id=group.id) }}">
+                    <div class="input-group">
+                        <input type="email" name="email" class="form-control" placeholder="User email" required>
+                        <button type="submit" class="btn btn-primary">Add Member</button>
+                    </div>
+                </form>
+
+                <form method="POST" action="{{ url_for('groups.leave_group', group_id=group.id) }}" class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to leave this group?')">Leave Group</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
